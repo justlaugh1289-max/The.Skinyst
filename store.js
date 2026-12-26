@@ -2,8 +2,8 @@
 /* ===== THE SKINYST SHARED STORE ===== */
 
 const ADMIN = {
-    email: "admin@glowvera.com",
-    pass: "admin123"
+    email: "admin@theskinyst.com",
+    pass: " "
 };
 
 
