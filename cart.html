@@ -1,0 +1,585 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Cart – Glowvera</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .cart-image {
+            width: 65px;
+            height: 65px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .cart-product {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 180px;
+        }
+
+        .remove-btn {
+            border: 0;
+            background: none;
+            color: #c4756a;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .payment-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid var(--bd);
+            border-radius: 12px;
+            padding: 13px;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+
+        .payment-option input {
+            width: auto;
+        }
+
+        .payment-option:has(input:checked) {
+            border-color: var(--ac);
+            background: var(--ac2);
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+        }
+
+        .grand-total {
+            border-top: 1px solid var(--bd);
+            padding-top: 15px;
+            font-size: 1.2rem;
+        }
+
+        .place-order {
+            width: 100%;
+            margin-top: 15px;
+        }
+    </style>
+
+</head>
+
+<body>
+
+<header id="hdr"></header>
+
+<div class="wrap">
+
+    <h2>My Cart</h2>
+
+    <div id="box"></div>
+
+</div>
+
+
+<!-- ORDER SUCCESS POPUP -->
+
+<div class="overlay" id="done">
+
+    <div class="modal">
+
+        <div style="font-size:3rem">🎉</div>
+
+        <h3>Order placed!</h3>
+
+        <p class="mut">
+            Thank you for shopping with Glowvera.
+            Your order has been received successfully.
+        </p>
+
+        <p id="orderNumber" class="price"></p>
+
+        <p class="mut">
+            You can track your order from your account page.
+        </p>
+
+        <a class="btn" href="account.html">
+            View My Orders
+        </a>
+
+    </div>
+
+</div>
+
+
+<script src="store.js"></script>
+
+<script>
+
+renderHeader();
+
+
+/* GET CART ITEMS */
+
+function lines() {
+
+    const cart = getCart();
+    const products = getProducts();
+
+    return Object.keys(cart).map(id => {
+
+        const p = products.find(
+            x => String(x.id) === String(id)
+        );
+
+        if (!p) return null;
+
+        return {
+            id: p.id,
+            name: p.name,
+            price: Number(p.price),
+            image: p.img || p.image || "",
+            qty: Number(cart[id])
+        };
+
+    }).filter(Boolean);
+}
+
+
+/* CHANGE QUANTITY */
+
+function change(id, difference) {
+
+    const cart = getCart();
+
+    cart[id] = (Number(cart[id]) || 0) + difference;
+
+    if (cart[id] <= 0) {
+        delete cart[id];
+    }
+
+    saveCart(cart);
+
+    draw();
+}
+
+
+/* REMOVE PRODUCT */
+
+function removeItem(id) {
+
+    const cart = getCart();
+
+    delete cart[id];
+
+    saveCart(cart);
+
+    toast("Product removed from cart");
+
+    draw();
+}
+
+
+/* DISPLAY CART */
+
+function draw() {
+
+    const user = getUser();
+
+    if (!user) {
+
+        $("box").innerHTML = `
+            <div class="panel">
+                Please <a href="account.html">log in or register</a>
+                to use your cart.
+            </div>
+        `;
+
+        return;
+    }
+
+    const L = lines();
+
+    const total = L.reduce(
+        (sum, item) => sum + item.price * item.qty, 0
+    );
+
+    const quantity = L.reduce(
+        (sum, item) => sum + item.qty, 0
+    );
+
+    if (!L.length) {
+
+        $("box").innerHTML = `
+            <div class="panel">
+                <h3>Your cart is empty</h3>
+                <p class="mut">
+                    Looks like you haven't added any products yet.
+                </p>
+                <a class="btn" href="products.html">
+                    Continue Shopping
+                </a>
+            </div>
+        `;
+
+        return;
+    }
+
+
+    $("box").innerHTML = `
+
+        <!-- CART PRODUCTS -->
+
+        <div class="panel scroll">
+
+            <table class="tbl">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Price</th>
+                        <th>Quantity</th>
+                        <th>Subtotal</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    ${L.map(item => `
+
+                        <tr>
+
+                            <td>
+                                <div class="cart-product">
+
+                                    ${item.image ? `
+                                        <img
+                                            class="cart-image"
+                                            src="${esc(item.image)}"
+                                            alt="${esc(item.name)}"
+                                        >
+                                    ` : ""}
+
+                                    <strong>${esc(item.name)}</strong>
+
+                                </div>
+                            </td>
+
+                            <td>${money(item.price)}</td>
+
+                            <td class="qty">
+
+                                <button onclick="change(${Number(item.id)},-1)">
+                                    −
+                                </button>
+
+                                <span>${item.qty}</span>
+
+                                <button onclick="change(${Number(item.id)},1)">
+                                    +
+                                </button>
+
+                            </td>
+
+                            <td>
+                                ${money(item.price * item.qty)}
+                            </td>
+
+                            <td>
+                                <button
+                                    class="remove-btn"
+                                    onclick="removeItem(${Number(item.id)})">
+                                    Remove
+                                </button>
+                            </td>
+
+                        </tr>
+
+                    `).join("")}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- ORDER SUMMARY -->
+
+        <div class="panel">
+
+            <h3>Order Summary</h3>
+
+            <div class="summary-row">
+                <span>Total Items</span>
+                <strong>${quantity}</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <strong>${money(total)}</strong>
+            </div>
+
+            <div class="summary-row">
+                <span>Delivery Charges</span>
+                <strong>Free</strong>
+            </div>
+
+            <div class="summary-row grand-total">
+                <strong>Total Amount</strong>
+                <strong class="price">${money(total)}</strong>
+            </div>
+
+        </div>
+
+
+        <!-- DELIVERY DETAILS -->
+
+        <div class="panel">
+
+            <h3>Delivery Details</h3>
+
+            <div class="form">
+
+                <div>
+                    <label class="mut">Phone Number</label>
+                    <input
+                        id="phone"
+                        type="tel"
+                        value="${esc(user.phone || "")}"
+                        placeholder="Enter phone number"
+                    >
+                </div>
+
+                <div>
+                    <label class="mut">City</label>
+                    <input
+                        id="city"
+                        value="${esc(user.city || "")}"
+                        placeholder="Enter city"
+                    >
+                </div>
+
+                <div>
+                    <label class="mut">Pincode</label>
+                    <input
+                        id="pin"
+                        inputmode="numeric"
+                        value="${esc(user.pin || "")}"
+                        placeholder="Enter pincode"
+                    >
+                </div>
+
+            </div>
+
+            <p>
+                <label class="mut">Full Address</label>
+
+                <textarea
+                    id="addr"
+                    rows="3"
+                    placeholder="Enter your complete delivery address"
+                >${esc(user.addr || "")}</textarea>
+            </p>
+
+        </div>
+
+
+        <!-- PAYMENT OPTIONS -->
+
+        <div class="panel">
+
+            <h3>Payment Method</h3>
+
+            <p class="mut">
+                Choose how you would like to pay for your order.
+            </p>
+
+            <label class="payment-option">
+
+                <input
+                    type="radio"
+                    name="payment"
+                    value="Cash on Delivery"
+                    checked
+                >
+
+                <span>
+                    <strong>Cash on Delivery</strong>
+                    <br>
+                    <small class="mut">
+                        Pay when your order arrives.
+                    </small>
+                </span>
+
+            </label>
+
+
+            <label class="payment-option">
+
+                <input
+                    type="radio"
+                    name="payment"
+                    value="UPI"
+                >
+
+                <span>
+                    <strong>UPI Payment</strong>
+                    <br>
+                    <small class="mut">
+                        Payment instructions will be provided separately.
+                    </small>
+                </span>
+
+            </label>
+
+
+            <label class="payment-option">
+
+                <input
+                    type="radio"
+                    name="payment"
+                    value="Bank Transfer"
+                >
+
+                <span>
+                    <strong>Bank Transfer</strong>
+                    <br>
+                    <small class="mut">
+                        Bank transfer details will be provided separately.
+                    </small>
+                </span>
+
+            </label>
+
+
+            <button
+                class="btn place-order"
+                onclick="place()">
+
+                Confirm Order
+
+            </button>
+
+        </div>
+
+    `;
+
+}
+
+
+/* PLACE ORDER */
+
+function place() {
+
+    const user = getUser();
+    const L = lines();
+
+    if (!user || !L.length) return;
+
+    const phone = $("phone").value.trim();
+    const addr = $("addr").value.trim();
+    const city = $("city").value.trim();
+    const pin = $("pin").value.trim();
+
+    const payment = document.querySelector(
+        'input[name="payment"]:checked'
+    );
+
+    if (!phone || !addr || !city || !pin) {
+        toast("Please fill all delivery details");
+        return;
+    }
+
+    if (!payment) {
+        toast("Please select a payment method");
+        return;
+    }
+
+    const users = getUsers();
+
+    const me = users.find(
+        x => x.email === user.email
+    );
+
+    if (me) {
+
+        Object.assign(me, {
+            phone: phone,
+            addr: addr,
+            city: city,
+            pin: pin
+        });
+
+        saveUsers(users);
+    }
+
+
+    const total = L.reduce(
+        (sum, item) => sum + item.price * item.qty, 0
+    );
+
+    const orders = getOrders();
+
+    const orderId =
+        "GV" + Date.now().toString().slice(-6);
+
+
+    const order = {
+
+        id: orderId,
+
+        email: user.email,
+
+        name: user.name,
+
+        phone: phone,
+
+        address: addr + ", " + city + " - " + pin,
+
+        items: L,
+
+        total: total,
+
+        paymentMethod: payment.value,
+
+        paymentStatus:
+            payment.value === "Cash on Delivery"
+                ? "Pay on delivery"
+                : "Payment pending",
+
+        status: "Pending",
+
+        date: new Date().toLocaleString()
+
+    };
+
+
+    orders.unshift(order);
+
+    saveOrders(orders);
+
+    // Empty the cart after placing the order
+    saveCart({});
+
+    draw();
+
+    $("orderNumber").textContent =
+        "Order ID: " + orderId;
+
+    $("done").classList.add("on");
+
+}
+
+
+draw();
+
+</script>
+
+</body>
+</html>
