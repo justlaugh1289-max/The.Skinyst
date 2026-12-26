@@ -43,7 +43,7 @@ const DEFAULT_PRODUCTS = [
         price: 349,
         cat: "Moisturizer",
         emoji: "💧",
-        img: "images/WhatsApp Image 2026-12-14 at 19.22.31.jpeg",
+        img: "images/WhatsApp Image 2026-12-16 at 15.44.21.jpeg",
         best: true
     },
     {
@@ -52,7 +52,7 @@ const DEFAULT_PRODUCTS = [
         price: 349,
         cat: "Moisturizer",
         emoji: "🌸",
-        img: "images/WhatsApp Image 2026-12-15 at 13.19.56.jpeg",
+        img: "images/WhatsApp Image 2026-12-16 at 15.44.19.jpeg",
         best: false
     },
     {
